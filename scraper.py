@@ -19,32 +19,19 @@ HEADERS = {
     "Accept": "application/json"
 }
 
-# Search across relevant student job titles
+
+# Search terms for student jobs and internships
 SEARCH_TERMS = [
-    "Werkstudent Supply Chain",
-    "Werkstudent Einkauf",
-    "Werkstudent Logistik",
-    "Werkstudent Procurement",
-    "Werkstudent Operations",
-    "Werkstudent Materialplanung",
-    "Werkstudent Produktionsplanung",
-    "Werkstudent Transport",
-    "Werkstudent Supply Planning",
-    "Werkstudent Demand Planning",
-    "Praktikum Supply Chain",
-    "Praktikum Einkauf",
-    "Praktikum Logistik",
-    "Praktikum Procurement",
-    "Praktikum Operations",
-    "Praktikum Materialplanung",
-    "Praktikum Produktionsplanung",
-    "Internship Supply Chain",
-    "Internship Procurement",
-    "Internship Logistics",
-    "Internship Operations",
-    "Internship Purchasing",
-    "Internship Planning"
+    "Werkstudent",
+    "Werkstudentin",
+    "Praktikum",
+    "Praktikant",
+    "Praktikantin",
+    "Internship",
+    "Intern",
+    "Working Student"
 ]
+
 
 HISTORY_FILE = Path("data/sent_jobs.json")
 
@@ -76,7 +63,7 @@ def save_history(history):
 
 
 def fetch_jobs(keyword):
-    """Search both employment and internship listings."""
+    """Search regular employment and internship listings."""
 
     all_jobs = []
 
@@ -103,24 +90,27 @@ def fetch_jobs(keyword):
 
             data = response.json()
 
-            jobs = data.get("stellenangebote", [])
+            # Current API response uses ergebnisliste
+            jobs = data.get("ergebnisliste", [])
 
             if not isinstance(jobs, list):
                 print("Unexpected API response format.")
+                print("Available response keys:", list(data.keys()))
                 continue
 
-            all_jobs.extend(jobs)
+            total_available = data.get("maxErgebnisse", "Unknown")
 
             print(
                 f"Job type {job_type}: "
-                f"{len(jobs)} results for {keyword}"
+                f"{len(jobs)} results returned "
+                f"(total available: {total_available}) "
+                f"for {keyword}"
             )
 
+            all_jobs.extend(jobs)
+
         except requests.exceptions.RequestException as error:
-            print(
-                f"API error for {keyword}, "
-                f"job type {job_type}: {error}"
-            )
+            print(f"API error for {keyword}: {error}")
 
         except ValueError as error:
             print(f"Invalid API response: {error}")
@@ -129,51 +119,84 @@ def fetch_jobs(keyword):
 
 
 def normalise_job(raw):
-    """Convert an API result into the format used by filters.py."""
+    """Convert API results into the format used by filters.py."""
 
-    location_data = raw.get("arbeitsort") or {}
+    locations = raw.get("stellenlokationen") or []
 
-    if not isinstance(location_data, dict):
-        location_data = {}
+    location = "Germany"
 
-    company = raw.get("arbeitgeber") or "Unknown"
+    if isinstance(locations, list) and locations:
+
+        first_location = locations[0]
+
+        if isinstance(first_location, dict):
+
+            address = first_location.get("adresse") or {}
+
+            if isinstance(address, dict):
+                location = (
+                    address.get("ort")
+                    or address.get("region")
+                    or first_location.get("ort")
+                    or "Germany"
+                )
+            else:
+                location = (
+                    first_location.get("ort")
+                    or "Germany"
+                )
+
+    company = (
+        raw.get("firma")
+        or raw.get("arbeitgeber")
+        or "Unknown"
+    )
+
+    if isinstance(company, dict):
+        company = company.get("name", "Unknown")
+
+    publication_period = (
+        raw.get("veroeffentlichungszeitraum") or {}
+    )
+
+    if not isinstance(publication_period, dict):
+        publication_period = {}
 
     posted_at = (
-        raw.get("aktuelleVeroeffentlichungsdatum")
-        or raw.get("veroeffentlichungsdatum")
+        raw.get("datumErsteVeroeffentlichung")
+        or raw.get("aktuelleVeroeffentlichungsdatum")
+        or publication_period.get("von")
+        or raw.get("aenderungsdatum")
         or raw.get("modifikationsTimestamp")
     )
 
     title = (
-        raw.get("titel")
-        or raw.get("stellenangebotsTitel")
+        raw.get("stellenangebotsTitel")
+        or raw.get("titel")
         or raw.get("beruf")
         or ""
     )
 
     description = (
-        raw.get("stellenbeschreibung")
-        or raw.get("beruf")
+        raw.get("stellenangebotsBeschreibung")
+        or raw.get("stellenbeschreibung")
+        or ""
+    )
+
+    reference = (
+        raw.get("referenznummer")
+        or raw.get("refnr")
         or ""
     )
 
     return {
-        "id": str(
-            raw.get("refnr")
-            or raw.get("referenznummer")
-            or raw.get("externeUrl")
-            or ""
-        ),
+        "id": str(reference),
 
         "title": title,
 
         "company": company,
 
-        "location": (
-            location_data.get("ort")
-            or location_data.get("region")
-            or "Germany"
-        ),
+        "location": location,
 
         "description": description,
 
@@ -199,10 +222,10 @@ def main():
 
     new_job_ids = set(history)
 
+    successful_searches = 0
     found_count = 0
     matched_count = 0
     notified_count = 0
-    api_success_count = 0
 
     jobs_to_notify = []
 
@@ -212,9 +235,7 @@ def main():
 
         results = fetch_jobs(keyword)
 
-        if results:
-            api_success_count += 1
-
+        successful_searches += 1
         found_count += len(results)
 
         for raw in results:
@@ -236,9 +257,9 @@ def main():
 
             matched_count += 1
 
-            new_job_ids.add(job_id)
-
-            jobs_to_notify.append(matched_job)
+            jobs_to_notify.append(
+                (job_id, matched_job)
+            )
 
             print(
                 "MATCHED: "
@@ -251,17 +272,18 @@ def main():
     print("=" * 60)
 
     print(f"Search terms: {len(SEARCH_TERMS)}")
-    print(f"Successful searches with results: {api_success_count}")
-    print(f"Raw results collected: {found_count}")
+    print(f"Search terms processed: {successful_searches}")
+    print(f"Raw vacancies collected: {found_count}")
     print(f"Matching student jobs: {matched_count}")
 
-    for job in jobs_to_notify:
+    for job_id, job in jobs_to_notify:
 
         try:
             result = send_notification(job)
 
             if result:
                 notified_count += 1
+                new_job_ids.add(job_id)
 
         except Exception as error:
             print(f"Notification error: {error}")
@@ -270,6 +292,7 @@ def main():
 
     print(f"Notifications sent: {notified_count}")
     print("Job history saved.")
+
     print("=" * 60)
 
 
