@@ -2,28 +2,24 @@
 import json
 import requests
 
-from datetime import datetime, timezone
 from pathlib import Path
-
 from filters import match_job
 from notifications import send_notification
 
 
-# ==========================================================
-# CONFIGURATION
-# ==========================================================
-
+# Bundesagentur für Arbeit Jobsuche API
 API_URL = (
     "https://rest.arbeitsagentur.de/"
-    "jobboerse/jobsuche-service/pc/v4/jobs"
+    "jobboerse/jobsuche-service/pc/v6/jobs"
 )
 
 HEADERS = {
     "X-API-Key": "jobboerse-jobsuche",
-    "User-Agent": "GermanyJobAlert/1.0"
+    "User-Agent": "Mozilla/5.0 GermanyJobAlert/1.0",
+    "Accept": "application/json"
 }
 
-# Search specifically for student opportunities
+# Search across relevant student job titles
 SEARCH_TERMS = [
     "Werkstudent Supply Chain",
     "Werkstudent Einkauf",
@@ -35,9 +31,6 @@ SEARCH_TERMS = [
     "Werkstudent Transport",
     "Werkstudent Supply Planning",
     "Werkstudent Demand Planning",
-    "Werkstudent Qualitätsmanagement",
-    "Werkstudent Projektmanagement",
-    "Werkstudent Produktmanagement",
     "Praktikum Supply Chain",
     "Praktikum Einkauf",
     "Praktikum Logistik",
@@ -45,27 +38,19 @@ SEARCH_TERMS = [
     "Praktikum Operations",
     "Praktikum Materialplanung",
     "Praktikum Produktionsplanung",
-    "Praktikum Transport",
-    "Praktikum Supply Planning",
     "Internship Supply Chain",
     "Internship Procurement",
     "Internship Logistics",
     "Internship Operations",
     "Internship Purchasing",
-    "Internship Production Planning",
-    "Internship Material Management",
-    "Internship Demand Planning",
-    "Internship Project Management"
+    "Internship Planning"
 ]
 
 HISTORY_FILE = Path("data/sent_jobs.json")
 
 
-# ==========================================================
-# JOB HISTORY
-# ==========================================================
-
 def load_history():
+    """Load previously notified job IDs."""
 
     if not HISTORY_FILE.exists():
         return []
@@ -75,11 +60,11 @@ def load_history():
             return json.load(file)
 
     except (json.JSONDecodeError, OSError):
-        print("Warning: Could not read job history.")
         return []
 
 
 def save_history(history):
+    """Save notified job IDs."""
 
     HISTORY_FILE.parent.mkdir(
         parents=True,
@@ -87,127 +72,152 @@ def save_history(history):
     )
 
     with open(HISTORY_FILE, "w", encoding="utf-8") as file:
-        json.dump(
-            sorted(history),
-            file,
-            indent=2,
-            ensure_ascii=False
-        )
+        json.dump(history, file, indent=2)
 
-
-# ==========================================================
-# FETCH JOBS FROM FEDERAL EMPLOYMENT AGENCY
-# ==========================================================
 
 def fetch_jobs(keyword):
+    """Search both employment and internship listings."""
 
-    params = {
-        "was": keyword,
-        "wo": "Deutschland",
-        "angebotsart": "1",
-        "page": 1,
-        "size": 100
-    }
+    all_jobs = []
 
-    try:
+    for job_type in [1, 34]:
 
-        response = requests.get(
-            API_URL,
-            headers=HEADERS,
-            params=params,
-            timeout=30
-        )
+        params = {
+            "was": keyword,
+            "wo": "Deutschland",
+            "angebotsart": job_type,
+            "veroeffentlichtseit": 1,
+            "page": 1,
+            "size": 100
+        }
 
-        response.raise_for_status()
+        try:
+            response = requests.get(
+                API_URL,
+                headers=HEADERS,
+                params=params,
+                timeout=30
+            )
 
-        data = response.json()
+            response.raise_for_status()
 
-        jobs = data.get("stellenangebote", [])
+            data = response.json()
 
-        print(f"Found {len(jobs)} results for: {keyword}")
+            jobs = data.get("stellenangebote", [])
 
-        return jobs
+            if not isinstance(jobs, list):
+                print("Unexpected API response format.")
+                continue
 
-    except requests.RequestException as error:
+            all_jobs.extend(jobs)
 
-        print(f"API error for {keyword}: {error}")
+            print(
+                f"Job type {job_type}: "
+                f"{len(jobs)} results for {keyword}"
+            )
 
-        return []
+        except requests.exceptions.RequestException as error:
+            print(
+                f"API error for {keyword}, "
+                f"job type {job_type}: {error}"
+            )
 
+        except ValueError as error:
+            print(f"Invalid API response: {error}")
 
-# ==========================================================
-# NORMALISE JOB DATA
-# ==========================================================
+    return all_jobs
+
 
 def normalise_job(raw):
-
-    employer = raw.get("arbeitgeber") or {}
+    """Convert an API result into the format used by filters.py."""
 
     location_data = raw.get("arbeitsort") or {}
 
-    location_parts = [
-        location_data.get("plz"),
-        location_data.get("ort"),
-        location_data.get("region")
-    ]
+    if not isinstance(location_data, dict):
+        location_data = {}
 
-    location = ", ".join(
-        str(part) for part in location_parts if part
-    ) or "Germany"
+    company = raw.get("arbeitgeber") or "Unknown"
 
-    # Preserve the original publication date.
     posted_at = (
         raw.get("aktuelleVeroeffentlichungsdatum")
         or raw.get("veroeffentlichungsdatum")
-        or raw.get("veroeffentlichungszeitpunkt")
+        or raw.get("modifikationsTimestamp")
     )
 
-    # Collect available employment information.
-    employment_type = (
-        raw.get("arbeitszeitmodell")
-        or raw.get("befristung")
+    title = (
+        raw.get("titel")
+        or raw.get("stellenangebotsTitel")
+        or raw.get("beruf")
+        or ""
+    )
+
+    description = (
+        raw.get("stellenbeschreibung")
+        or raw.get("beruf")
         or ""
     )
 
     return {
-        "id": str(raw.get("refnr") or raw.get("externeUrl") or ""),
-        "title": raw.get("titel", ""),
-        "company": employer.get("name", "Unknown"),
-        "location": location,
-        "description": raw.get("stellenbeschreibung", ""),
-        "url": raw.get("externeUrl", ""),
+        "id": str(
+            raw.get("refnr")
+            or raw.get("referenznummer")
+            or raw.get("externeUrl")
+            or ""
+        ),
+
+        "title": title,
+
+        "company": company,
+
+        "location": (
+            location_data.get("ort")
+            or location_data.get("region")
+            or "Germany"
+        ),
+
+        "description": description,
+
+        "url": raw.get("externeUrl") or "",
+
         "posted_at": posted_at,
-        "employment_type": employment_type,
+
+        "employment_type": "",
+
         "language": "Not specified",
+
         "categories": []
     }
 
 
-# ==========================================================
-# MAIN SCRAPER
-# ==========================================================
-
 def main():
 
-    print("=" * 55)
+    print("=" * 60)
     print("GERMANY SCM & LOGISTICS STUDENT JOB SCRAPER")
-    print("=" * 55)
+    print("=" * 60)
 
-    history = load_history()
+    history = set(load_history())
 
-    sent_ids = set(history)
+    new_job_ids = set(history)
 
-    discovered_jobs = {}
+    found_count = 0
+    matched_count = 0
+    notified_count = 0
+    api_success_count = 0
 
-    total_collected = 0
+    jobs_to_notify = []
 
     for keyword in SEARCH_TERMS:
 
         print(f"\nSearching: {keyword}")
 
-        raw_jobs = fetch_jobs(keyword)
+        results = fetch_jobs(keyword)
 
-        for raw in raw_jobs:
+        if results:
+            api_success_count += 1
+
+        found_count += len(results)
+
+        for raw in results:
 
             job = normalise_job(raw)
 
@@ -216,66 +226,51 @@ def main():
             if not job_id:
                 continue
 
-            if job_id in sent_ids:
+            if job_id in new_job_ids:
                 continue
 
-            # Pass publication date and employment information
-            # to the student-job filter.
-            matched = match_job(job)
+            matched_job = match_job(job)
 
-            if not matched:
+            if not matched_job:
                 continue
 
-            matched["id"] = job_id
+            matched_count += 1
 
-            discovered_jobs[job_id] = matched
+            new_job_ids.add(job_id)
 
-        total_collected += len(raw_jobs)
+            jobs_to_notify.append(matched_job)
 
-    print("\nSearch completed.")
+            print(
+                "MATCHED: "
+                f"{matched_job.get('title', 'Unknown')} "
+                f"| {matched_job.get('company', 'Unknown')}"
+            )
 
-    print(
-        "Unique matching student jobs:",
-        len(discovered_jobs)
-    )
+    print("\n" + "=" * 60)
+    print("SCRAPER SUMMARY")
+    print("=" * 60)
 
-    # ======================================================
-    # SEND NTFY NOTIFICATIONS
-    # ======================================================
+    print(f"Search terms: {len(SEARCH_TERMS)}")
+    print(f"Successful searches with results: {api_success_count}")
+    print(f"Raw results collected: {found_count}")
+    print(f"Matching student jobs: {matched_count}")
 
-    notification_count = 0
+    for job in jobs_to_notify:
 
-    for job_id, job in discovered_jobs.items():
+        try:
+            result = send_notification(job)
 
-        print("\nNew matching vacancy:")
-        print("Title:", job["title"])
-        print("Company:", job["company"])
-        print("Location:", job["location"])
-        print("Categories:", job["categories"])
+            if result:
+                notified_count += 1
 
-        success = send_notification(job)
+        except Exception as error:
+            print(f"Notification error: {error}")
 
-        if success:
+    save_history(sorted(new_job_ids))
 
-            sent_ids.add(job_id)
-
-            notification_count += 1
-
-    # Save only successfully notified job IDs.
-    save_history(sent_ids)
-
-    print("\n" + "=" * 55)
-    print("SCRAPING SUMMARY")
-    print("=" * 55)
-
-    print("Search terms:", len(SEARCH_TERMS))
-    print("Raw results collected:", total_collected)
-    print("Matching student jobs:", len(discovered_jobs))
-    print("Notifications sent:", notification_count)
-
-    print("Finished at:", datetime.now(timezone.utc).isoformat())
-
-    print("=" * 55)
+    print(f"Notifications sent: {notified_count}")
+    print("Job history saved.")
+    print("=" * 60)
 
 
 if __name__ == "__main__":
