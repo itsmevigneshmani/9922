@@ -1,0 +1,65 @@
+
+import os
+import requests
+from typing import Dict, Any
+
+
+NTFY_SERVER = "https://ntfy.sh"
+
+
+def send_notification(job: Dict[str, Any]) -> bool:
+    """
+    Send a job vacancy notification to the configured NTFY topic.
+    """
+
+    topic = os.getenv("NTFY_TOPIC")
+
+    if not topic:
+        print("ERROR: NTFY_TOPIC is not configured.")
+        return False
+
+    title = str(job.get("title") or "New job opportunity")
+    company = str(job.get("company") or "Unknown company")
+    location = str(job.get("location") or "Germany")
+    url = str(job.get("url") or "")
+    categories = job.get("categories") or []
+
+    if not isinstance(categories, list):
+        categories = [str(categories)]
+
+    message = (
+        f"Company: {company}\n"
+        f"Location: {location}\n"
+        f"Categories: {', '.join(categories)}\n"
+        f"Application link: {url}"
+    )
+
+    try:
+        response = requests.post(
+            f"{NTFY_SERVER}/{topic}",
+            data=message.encode("utf-8"),
+            headers={
+                "Title": title,
+                "Priority": "default",
+                "Tags": "briefcase"
+            },
+            timeout=20
+        )
+
+        response.raise_for_status()
+
+        print(f"Notification sent successfully: {title}")
+        return True
+
+    except requests.RequestException as error:
+        print(f"NTFY notification failed: {error}")
+        return False
+
+
+if __name__ == "__main__":
+    print("NTFY notification module loaded.")
+    
+    if os.getenv("NTFY_TOPIC"):
+        print("NTFY topic configuration found.")
+    else:
+        print("NTFY_TOPIC is not configured yet.")
