@@ -3,303 +3,306 @@
 # GERMANY SCM, PROCUREMENT & LOGISTICS STUDENT JOB SCRAPER
 # ==========================================================
 
-# COUNTRY SETTINGS
-
 COUNTRY = "Germany"
 COUNTRY_CODE = "DE"
 LOCATION = "All Germany"
 
-# JOB FRESHNESS
-
 POSTED_WITHIN_HOURS = 24
 
-# LANGUAGES
+LANGUAGES = ["English", "German"]
 
-LANGUAGES = [
-    "English",
-    "German"
-]
-
+# ==========================================================
 # EMPLOYMENT TYPES
-# Only student and internship opportunities
+# ==========================================================
 
 EMPLOYMENT_TYPES = [
     "Internship",
     "Intern",
-    "Internship Student",
     "Working Student",
     "Werkstudent",
     "Werkstudentin",
     "Praktikum",
+    "Praktikant",
+    "Praktikantin",
     "Pflichtpraktikum",
     "Freiwilliges Praktikum",
     "Praxissemester",
-    "Student Internship",
-    "Internship in Supply Chain",
-    "Internship in Procurement",
-    "Internship in Logistics",
-    "Internship in Operations",
     "Student Assistant",
-    "Student Trainee"
+    "Student Trainee",
+    "Studentische Aushilfe",
 ]
 
 # ==========================================================
-# JOB CATEGORIES AND SEARCH KEYWORDS
+# JOB CATEGORIES
+# IMPORTANT: Category keys must match filters.py
 # ==========================================================
 
 JOB_CATEGORIES = {
 
-    "Procurement": [
-        "Procurement",
-        "Purchasing",
-        "Strategic Procurement",
-        "Operational Procurement",
-        "Strategic Sourcing",
-        "Global Sourcing",
-        "Category Management",
-        "Junior Buyer",
-        "Purchasing Assistant",
-        "Procurement Assistant",
-        "Buyer",
-        "Assistant Buyer",
-        "Einkauf",
-        "Beschaffung",
-        "Operativer Einkauf",
-        "Strategischer Einkauf",
-        "Einkaufsassistenz",
-        "Einkaufspraktikum",
-        "Einkaufsmanagement"
-    ],
+    # CORE CATEGORY 1: SUPPLY CHAIN
 
-    "Supply Chain Management": [
+    "supply_chain": [
         "Supply Chain",
         "Supply Chain Management",
+        "Supply Chain Planning",
+        "Supply Chain Operations",
         "Supply Chain Analyst",
         "Supply Chain Coordinator",
-        "Supply Chain Specialist",
+        "Supply Chain Development",
+        "Supply Chain Excellence",
+        "Supply Chain Transformation",
+        "Supply Chain Visibility",
         "Supply Chain Intern",
         "Supply Chain Working Student",
-        "Lieferkettenmanagement",
-        "Supply Chain Planning",
         "End-to-End Supply Chain",
-        "Supply Chain Operations"
+        "Global Supply Chain",
+        "International Supply Chain",
+        "S&OP",
+        "IBP",
+        "Sales and Operations Planning",
+        "Lieferkettenmanagement",
+        "Lieferkettenplanung",
+        "Supply Chain Controlling",
+        "Supply Chain Reporting",
+        "Food Supply Chain",
+        "Retail Supply Chain",
+        "FMCG Supply Chain",
+        "Cold Chain",
+        "Kühlkettenlogistik",
     ],
 
-    "Logistics": [
+    # CORE CATEGORY 2: LOGISTICS
+
+    "logistics": [
         "Logistics",
+        "Logistik",
+        "Logistikmanagement",
+        "Logistics Management",
+        "Logistics Planning",
         "Logistics Coordinator",
         "Logistics Analyst",
-        "Logistics Planning",
-        "Transport Management",
-        "Freight Management",
-        "Warehouse Management",
-        "Distribution",
-        "Shipping",
-        "Spedition",
-        "Logistik",
+        "Logistics Operations",
+        "Inbound Logistics",
+        "Outbound Logistics",
+        "Transport Logistics",
         "Transportlogistik",
-        "Lagerlogistik",
         "Distributionslogistik",
-        "Versand",
-        "Logistikplanung"
+        "Lagerlogistik",
+        "Logistikplanung",
+        "Logistiksteuerung",
+        "Materialflussplanung",
+        "Material Flow",
+        "Freight Management",
+        "Transport Management",
+        "Shipping",
+        "Versandplanung",
+        "Spedition",
+        "Warehouse Planning",
+        "Warehouse Management",
+        "Distribution Planning",
+        "International Logistics",
+        "Food Logistics",
+        "Lebensmittellogistik",
     ],
 
-    "Material Management": [
-        "Material Management",
-        "Material Planning",
-        "Material Planner",
-        "Material Controller",
-        "Material Requirements Planning",
-        "MRP",
-        "Materialwirtschaft",
-        "Materialdisposition",
-        "Disposition",
-        "Produktionsmaterialplanung",
-        "Bestandsmanagement",
-        "Materialsteuerung"
-    ],
+    # CORE CATEGORY 3: PROCUREMENT
 
-    "Inventory Management": [
-        "Inventory Management",
-        "Inventory Control",
-        "Stock Management",
-        "Stock Controller",
-        "Warehouse Inventory",
-        "Lagerbestand",
-        "Bestandsplanung",
-        "Bestandskontrolle",
-        "Inventur"
-    ],
-
-    "Demand Planning": [
-        "Demand Planning",
-        "Demand Planner",
-        "Forecasting",
-        "Supply Planning",
-        "Production Planning",
-        "S&OP",
-        "Sales and Operations Planning",
-        "Bedarfsplanung",
-        "Absatzplanung",
-        "Produktionsplanung",
-        "Produktionssteuerung"
-    ],
-
-    "Operations": [
-        "Operations Management",
-        "Operations Coordinator",
-        "Operations Analyst",
-        "Operations Specialist",
-        "Business Operations",
-        "Operations Planning",
-        "Order Management",
-        "Fulfilment",
-        "Prozessmanagement",
-        "Betriebsorganisation",
-        "Operatives Management"
-    ],
-
-    "Production": [
-        "Production Planning",
-        "Production Control",
-        "Production Coordination",
-        "Manufacturing Planning",
-        "Production Management",
-        "Produktionsplanung",
-        "Produktionssteuerung",
-        "Fertigungsplanung",
-        "Fertigungssteuerung",
-        "Produktionslogistik"
-    ],
-
-    "Supplier Management": [
+    "procurement": [
+        "Procurement",
+        "Purchasing",
+        "Einkauf",
+        "Beschaffung",
+        "Strategic Procurement",
+        "Operational Procurement",
+        "Strategischer Einkauf",
+        "Operativer Einkauf",
+        "Global Sourcing",
+        "Strategic Sourcing",
+        "Category Management",
         "Supplier Management",
         "Supplier Development",
         "Supplier Performance",
-        "Supplier Quality",
-        "Vendor Management",
-        "Strategic Sourcing",
-        "Category Management",
         "Lieferantenmanagement",
         "Lieferantenentwicklung",
-        "Lieferantenqualität"
-    ],
-
-    "Project Management": [
-        "Project Management",
-        "Project Coordinator",
-        "Project Assistant",
-        "Project Analyst",
-        "Supply Chain Project",
-        "Procurement Project",
-        "Logistics Project",
-        "PMO",
-        "Projektmanagement",
-        "Projektkoordination",
-        "Projektassistenz",
-        "Projektplanung"
-    ],
-
-    "Product Management": [
-        "Product Management",
-        "Product Manager",
-        "Junior Product Manager",
-        "Product Operations",
-        "Product Coordinator",
-        "Product Analyst",
-        "Product Development",
-        "Produktmanagement",
-        "Produktentwicklung",
-        "Produktkoordination"
-    ],
-
-    "Lean Management": [
-        "Lean Management",
-        "Lean Manufacturing",
-        "Lean Operations",
-        "Continuous Improvement",
-        "Process Improvement",
-        "Operational Excellence",
-        "Six Sigma",
-        "Kaizen",
-        "Prozessoptimierung",
-        "Lean Produktion",
-        "KVP",
-        "Operational Excellence"
-    ],
-
-    "Quality Management": [
-        "Quality Management",
-        "Quality Assurance",
-        "Quality Control",
-        "Supplier Quality",
-        "Quality Engineer",
-        "Quality Analyst",
-        "Qualitätsmanagement",
-        "Qualitätssicherung",
-        "Qualitätskontrolle"
-    ],
-
-    "International Trade": [
-        "Import",
-        "Export",
-        "International Logistics",
-        "Customs",
-        "Customs Operations",
-        "Global Trade",
-        "Trade Compliance",
-        "Zoll",
-        "Exportmanagement",
-        "Importmanagement",
-        "Außenhandel"
-    ],
-
-    "FMCG and Food Supply Chain": [
-        "FMCG",
-        "Food Supply Chain",
-        "Food Logistics",
-        "Retail Supply Chain",
-        "Cold Chain",
-        "Packaging",
-        "Demand Planning FMCG",
+        "Einkaufsmanagement",
+        "Einkaufsassistenz",
+        "Einkaufscontrolling",
+        "Junior Buyer",
+        "Assistant Buyer",
+        "Procurement Assistant",
+        "Purchasing Assistant",
+        "Projekteinkauf",
+        "Indirect Procurement",
+        "Direct Procurement",
         "Food Procurement",
-        "Lebensmittellogistik",
-        "Kühlkettenlogistik",
-        "Verpackungsmanagement"
-    ],
-
-    "Supply Chain Data and Analytics": [
-        "Supply Chain Analyst",
-        "Procurement Analyst",
-        "Logistics Analyst",
-        "Operations Analyst",
-        "Supply Chain Data Analyst",
-        "Inventory Analyst",
-        "Planning Analyst",
-        "Business Analyst Supply Chain",
-        "Power BI Supply Chain",
-        "Datenanalyse Logistik"
-    ],
-
-    "Sustainability": [
-        "Sustainable Supply Chain",
-        "Sustainable Procurement",
-        "Green Logistics",
-        "ESG Supply Chain",
-        "Circular Supply Chain",
-        "Sustainability Operations",
         "Nachhaltige Beschaffung",
-        "Nachhaltige Logistik"
-    ]
+    ],
+
+    # CORE CATEGORY 4: MATERIAL & PRODUCTION PLANNING
+
+    "planning": [
+        "Material Planning",
+        "Material Management",
+        "Material Planner",
+        "Material Requirements Planning",
+        "Materialwirtschaft",
+        "Materialplanung",
+        "Materialdisposition",
+        "Disposition",
+        "Demand Planning",
+        "Demand Planner",
+        "Bedarfsplanung",
+        "Absatzplanung",
+        "Supply Planning",
+        "Production Planning",
+        "Produktionsplanung",
+        "Produktionssteuerung",
+        "Production Control",
+        "Production Coordination",
+        "Fertigungsplanung",
+        "Fertigungssteuerung",
+        "Produktionslogistik",
+        "Forecasting",
+        "Replenishment Planning",
+        "Capacity Planning",
+        "Kapazitätsplanung",
+        "MRP",
+    ],
+
+    # CORE CATEGORY 5: INVENTORY & OPERATIONS
+
+    "inventory": [
+        "Inventory Management",
+        "Inventory Control",
+        "Inventory Planning",
+        "Stock Management",
+        "Stock Controller",
+        "Bestandsmanagement",
+        "Bestandsplanung",
+        "Bestandskontrolle",
+        "Lagerbestand",
+        "Inventory Analyst",
+        "Warehouse Inventory",
+        "Order Management",
+        "Fulfilment",
+        "Operations Management",
+        "Operations Coordinator",
+        "Operations Analyst",
+        "Operations Planning",
+        "Operational Management",
+        "Betriebsorganisation",
+    ],
+
+    # ADJACENT CATEGORY 1: PROJECT MANAGEMENT
+    # Only relevant when connected to a core SCM category.
+
+    "project_management": [
+        "Supply Chain Project Management",
+        "Supply Chain Project",
+        "Procurement Project Management",
+        "Procurement Project",
+        "Logistics Project Management",
+        "Logistics Project",
+        "Operations Project Management",
+        "Project Management Supply Chain",
+        "Project Coordinator Supply Chain",
+        "Project Assistant Supply Chain",
+        "Projektmanagement Logistik",
+        "Projektmanagement Einkauf",
+        "Projektkoordination Supply Chain",
+        "PMO Supply Chain",
+    ],
+
+    # ADJACENT CATEGORY 2: CHANGE MANAGEMENT
+
+    "change_management": [
+        "Supply Chain Change Management",
+        "Logistics Transformation",
+        "Procurement Transformation",
+        "Operations Transformation",
+        "Change Management Supply Chain",
+        "Supply Chain Digital Transformation",
+        "Digitalisation Supply Chain",
+        "Digitalisierung Logistik",
+        "Digitalisierung Einkauf",
+    ],
+
+    # ADJACENT CATEGORY 3: BUSINESS OPERATIONS
+
+    "business_operations": [
+        "Business Operations Supply Chain",
+        "Business Operations Logistics",
+        "Operations Excellence",
+        "Operational Excellence",
+        "Operations Improvement",
+        "Process Improvement Supply Chain",
+        "Prozessoptimierung Logistik",
+        "Prozessmanagement Supply Chain",
+    ],
+
+    # ADJACENT CATEGORY 4: CONTINUOUS IMPROVEMENT
+
+    "operational_excellence": [
+        "Lean Supply Chain",
+        "Lean Logistics",
+        "Lean Procurement",
+        "Continuous Improvement Supply Chain",
+        "Supply Chain Excellence",
+        "Logistics Excellence",
+        "Six Sigma Supply Chain",
+        "KVP Logistik",
+    ],
 }
 
 # ==========================================================
-# JOB PORTALS AND ATS PLATFORMS TO TARGET
+# STUDENT SEARCH QUERIES
+# ==========================================================
+
+STUDENT_SEARCH_QUERIES = [
+
+    "Werkstudent Supply Chain",
+    "Werkstudent Logistik",
+    "Werkstudent Einkauf",
+    "Werkstudent Beschaffung",
+    "Werkstudent Materialplanung",
+    "Werkstudent Produktionsplanung",
+    "Werkstudent Disposition",
+    "Werkstudent Procurement",
+    "Werkstudent Logistics",
+    "Werkstudent Supply Planning",
+    "Werkstudent Bestandsmanagement",
+
+    "Working Student Supply Chain",
+    "Working Student Procurement",
+    "Working Student Logistics",
+    "Working Student Planning",
+    "Working Student Inventory",
+
+    "Praktikum Supply Chain",
+    "Praktikum Logistik",
+    "Praktikum Einkauf",
+    "Praktikum Beschaffung",
+    "Praktikum Operations",
+    "Praktikum Materialplanung",
+    "Praktikum Produktionsplanung",
+
+    "Internship Supply Chain",
+    "Internship Procurement",
+    "Internship Logistics",
+    "Internship Planning",
+    "Internship Operations",
+
+    "Pflichtpraktikum Supply Chain",
+    "Pflichtpraktikum Logistik",
+    "Pflichtpraktikum Einkauf",
+    "Freiwilliges Praktikum Supply Chain",
+]
+
+# ==========================================================
+# PORTALS
 # ==========================================================
 
 JOB_SOURCES = [
-
-    # German job portals
     "Bundesagentur für Arbeit",
     "StepStone",
     "Indeed",
@@ -308,14 +311,9 @@ JOB_SOURCES = [
     "JOIN",
     "Jobware",
     "meinestadt.de",
-    "Jobbörse",
     "Jobvector",
-
-    # International job portals
     "Glassdoor",
     "Google Jobs",
-
-    # Applicant tracking systems
     "Workday",
     "Personio",
     "SmartRecruiters",
@@ -329,79 +327,46 @@ JOB_SOURCES = [
     "BambooHR",
     "softgarden",
     "Umantis",
-    "onlyfy"
+    "onlyfy",
 ]
 
 # ==========================================================
-# COMPANY CAREER PAGES TO TARGET
+# TARGET COMPANIES
 # ==========================================================
 
 TARGET_COMPANIES = [
 
-    # FMCG and food
-    "Nestle",
-    "Unilever",
-    "Procter & Gamble",
-    "Mondelez",
-    "Ferrero",
-    "Mars",
-    "Danone",
-    "Coca-Cola",
-    "PepsiCo",
-    "Kraft Heinz",
-    "Dr. Oetker",
-    "REWE",
-    "EDEKA",
-    "ALDI",
-    "Lidl",
-    "METRO",
+    # FMCG AND FOOD
 
-    # Logistics and transportation
-    "DHL",
-    "DB Schenker",
-    "DSV",
-    "Kuehne Nagel",
-    "Rhenus",
-    "Hellmann Worldwide Logistics",
-    "DACHSER",
-    "Amazon",
-    "Fiege",
-    "GXO Logistics",
+    "Nestle", "Unilever", "Procter & Gamble",
+    "Mondelez", "Ferrero", "Mars", "Danone",
+    "Coca-Cola", "PepsiCo", "Kraft Heinz",
+    "Dr. Oetker", "REWE", "EDEKA", "ALDI",
+    "Lidl", "METRO", "HelloFresh", "Picnic",
 
-    # Manufacturing and automotive
-    "Bosch",
-    "Siemens",
-    "Schaeffler",
-    "Continental",
-    "ZF",
-    "BASF",
-    "Bayer",
-    "Henkel",
-    "Covestro",
-    "thyssenkrupp",
-    "Mercedes-Benz",
-    "BMW",
-    "Volkswagen",
-    "Ford",
+    # LOGISTICS
 
-    # Retail and e-commerce
-    "Zalando",
-    "Flaconi",
-    "Westwing",
-    "Otto",
-    "Picnic",
-    "HelloFresh",
-    "Fressnapf",
+    "DHL", "DB Schenker", "DSV", "Kuehne Nagel",
+    "Rhenus", "Hellmann Worldwide Logistics",
+    "DACHSER", "Amazon", "Fiege", "GXO Logistics",
 
-    # Industrial and engineering
-    "Knorr-Bremse",
-    "Festo",
-    "Phoenix Contact",
-    "WAGO",
-    "Krones",
-    "GEA",
-    "KION Group",
-    "VOSS Automotive"
+    # MANUFACTURING AND AUTOMOTIVE
+
+    "Bosch", "Siemens", "Schaeffler",
+    "Continental", "ZF", "BASF", "Bayer",
+    "Henkel", "Covestro", "thyssenkrupp",
+    "Mercedes-Benz", "BMW", "Volkswagen", "Ford",
+
+    # RETAIL AND E-COMMERCE
+
+    "Zalando", "Flaconi", "Westwing",
+    "Otto", "Fressnapf",
+
+    # INDUSTRIAL AND ENGINEERING
+
+    "Knorr-Bremse", "Festo", "Phoenix Contact",
+    "WAGO", "Krones", "GEA", "KION Group",
+    "VOSS Automotive",
 ]
 
 # ==========================================================
@@ -409,7 +374,6 @@ TARGET_COMPANIES = [
 # ==========================================================
 
 GERMANY_WIDE_SEARCH = True
-
 REMOVE_DUPLICATES = True
 
 # ==========================================================
@@ -417,7 +381,6 @@ REMOVE_DUPLICATES = True
 # ==========================================================
 
 NOTIFICATION_PLATFORM = "NTFY"
-
 NTFY_TOPIC_ENVIRONMENT_VARIABLE = "NTFY_TOPIC"
 
 # ==========================================================
@@ -427,25 +390,24 @@ NTFY_TOPIC_ENVIRONMENT_VARIABLE = "NTFY_TOPIC"
 if __name__ == "__main__":
 
     print("=" * 55)
-    print("GERMANY SCM & LOGISTICS STUDENT JOB SCRAPER")
+    print("GERMANY SCM STUDENT JOB SCRAPER")
     print("=" * 55)
 
     print("Country:", COUNTRY)
     print("Location:", LOCATION)
-    print("Languages:", ", ".join(LANGUAGES))
-    print("Employment types:", ", ".join(EMPLOYMENT_TYPES))
+    print("Languages:", LANGUAGES)
     print("Posted within:", POSTED_WITHIN_HOURS, "hours")
 
-    print("Job categories:", len(JOB_CATEGORIES))
+    print("Core categories:", 5)
+    print("Adjacent categories:", 4)
+
     print(
-        "Search keywords:",
-        sum(len(keywords) for keywords in JOB_CATEGORIES.values())
+        "Total keywords:",
+        sum(len(v) for v in JOB_CATEGORIES.values())
     )
 
-    print("Target job platforms:", len(JOB_SOURCES))
+    print("Student search queries:", len(STUDENT_SEARCH_QUERIES))
+    print("Job portals:", len(JOB_SOURCES))
     print("Target companies:", len(TARGET_COMPANIES))
-
-    print("Duplicate removal:", REMOVE_DUPLICATES)
-    print("Notification platform:", NOTIFICATION_PLATFORM)
 
     print("=" * 55)
