@@ -2,47 +2,48 @@
 import re
 from datetime import datetime, timezone, timedelta
 
-from sources import (
-    JOB_CATEGORIES,
-    POSTED_WITHIN_HOURS,
-)
+from sources import JOB_CATEGORIES, POSTED_WITHIN_HOURS
 
 # ==========================================================
-# GERMANY SCM STUDENT JOB FILTER
+# STUDENT JOB FILTER
 # ==========================================================
-
-# Only accept internships and working student positions.
 
 ACCEPTED_EMPLOYMENT_TERMS = [
-    "intern",
-    "internship",
-    "internship student",
-    "working student",
-    "werkstudent",
-    "werkstudentin",
-    "praktikum",
-    "praktikant",
-    "praktikantin",
-    "pflichtpraktikum",
-    "freiwilliges praktikum",
-    "praxissemester",
-    "student assistant",
-    "student trainee",
-    "studentische aushilfe",
-    "studentische mitarbeiter",
+    "intern", "internship", "working student",
+    "werkstudent", "werkstudentin", "praktikum",
+    "praktikant", "praktikantin", "pflichtpraktikum",
+    "freiwilliges praktikum", "praxissemester",
+    "student assistant", "student trainee",
+    "studentische aushilfe", "studentische mitarbeiter",
 ]
 
-# Exclude clearly unrelated roles based on their titles.
-
 EXCLUDE_KEYWORDS = [
-    "software engineer",
-    "frontend developer",
-    "backend developer",
-    "sales representative",
-    "marketing manager",
-    "recruitment consultant",
-    "accountant",
-    "tax advisor",
+    "software engineer", "frontend developer",
+    "backend developer", "sales representative",
+    "marketing manager", "recruitment consultant",
+    "accountant", "tax advisor", "kommissionierer",
+    "lagerhelfer", "warehouse operative",
+    "warehouse worker", "order picker",
+    "packer", "verpacker", "staplerfahrer",
+    "gabelstaplerfahrer", "truck driver",
+    "lkw fahrer", "delivery driver",
+    "paketzusteller", "reinigungskraft",
+]
+
+# Core roles must dominate the results.
+CORE_CATEGORIES = [
+    "supply_chain",
+    "logistics",
+    "procurement",
+    "planning",
+    "inventory",
+]
+
+ADJACENT_CATEGORIES = [
+    "project_management",
+    "change_management",
+    "business_operations",
+    "operational_excellence",
 ]
 
 # ==========================================================
@@ -50,7 +51,6 @@ EXCLUDE_KEYWORDS = [
 # ==========================================================
 
 def parse_posted_date(job):
-
     date_value = (
         job.get("posted_at")
         or job.get("posted_date")
@@ -77,8 +77,6 @@ def parse_posted_date(job):
 
     value = str(date_value).strip().lower()
 
-    # Relative posting dates
-
     relative = re.search(
         r"(\d+)\s*(minute|min|hour|hr|day)s?\s*ago",
         value
@@ -100,8 +98,6 @@ def parse_posted_date(job):
     if value in ["just now", "today"]:
         return datetime.now(timezone.utc)
 
-    # ISO and common date formats
-
     try:
         parsed = datetime.fromisoformat(
             value.replace("z", "+00:00")
@@ -116,10 +112,8 @@ def parse_posted_date(job):
         pass
 
     for date_format in [
-        "%Y-%m-%d",
-        "%d-%m-%Y",
-        "%d.%m.%Y",
-        "%Y/%m/%d",
+        "%Y-%m-%d", "%d-%m-%Y",
+        "%d.%m.%Y", "%Y/%m/%d",
     ]:
         try:
             parsed = datetime.strptime(value, date_format)
@@ -131,10 +125,8 @@ def parse_posted_date(job):
 
 
 def is_recent_job(job):
-
     posted_date = parse_posted_date(job)
 
-    # Do not accept jobs without a verifiable posting date.
     if posted_date is None:
         return False
 
@@ -146,17 +138,14 @@ def is_recent_job(job):
 
 
 # ==========================================================
-# EMPLOYMENT TYPE FILTER
+# STUDENT EMPLOYMENT FILTER
 # ==========================================================
 
 def is_student_job(job):
-
-    title = job.get("title", "")
-
-    employment_type = (
+    title = str(job.get("title", ""))
+    employment_type = str(
         job.get("employment_type", "")
         or job.get("job_type", "")
-        or ""
     )
 
     employment_types = job.get("employment_types", [])
@@ -164,25 +153,91 @@ def is_student_job(job):
     if isinstance(employment_types, str):
         employment_types = [employment_types]
 
-    search_text = " ".join([
-        str(title),
-        str(employment_type),
+    text = " ".join([
+        title,
+        employment_type,
         " ".join(str(x) for x in employment_types)
     ]).lower()
 
-    # Exclude ordinary full-time positions.
-    if re.search(r"\bfull[\s-]?time\b", search_text):
+    if re.search(r"\bfull[\s-]?time\b", text):
         return False
 
-    # Accept only student or internship positions.
     return any(
-        term in search_text
-        for term in ACCEPTED_EMPLOYMENT_TERMS
+        term in text for term in ACCEPTED_EMPLOYMENT_TERMS
     )
 
 
 # ==========================================================
-# RELEVANCE FILTER
+# CATEGORY CLASSIFICATION
+# ==========================================================
+
+def classify_categories(title, description):
+    title = title.lower()
+    description = description.lower()
+
+    core_matches = []
+    adjacent_matches = []
+
+    for category, keywords in JOB_CATEGORIES.items():
+
+        title_match = any(
+            keyword.lower() in title for keyword in keywords
+        )
+
+        description_match = any(
+            keyword.lower() in description
+            for keyword in keywords
+        )
+
+        if title_match or description_match:
+
+            if category in CORE_CATEGORIES:
+                core_matches.append(category)
+
+            elif category in ADJACENT_CATEGORIES:
+                adjacent_matches.append(category)
+
+    return core_matches, adjacent_matches
+
+
+# ==========================================================
+# RELEVANCE SCORING
+# ==========================================================
+
+def calculate_score(title, description, categories):
+    title = title.lower()
+    description = description.lower()
+
+    score = 0
+
+    for category in categories:
+        keywords = JOB_CATEGORIES.get(category, [])
+
+        for keyword in keywords:
+            keyword = keyword.lower()
+
+            if keyword in title:
+                score += 12
+            elif keyword in description:
+                score += 2
+
+    # Relevant SCM tools
+    tools = [
+        "sap", "sap mm", "sap s/4hana",
+        "erp", "excel", "power bi",
+        "demand planning", "inventory",
+        "forecasting", "supplier management",
+    ]
+
+    for tool in tools:
+        if tool in title or tool in description:
+            score += 3
+
+    return score
+
+
+# ==========================================================
+# MAIN JOB MATCHING
 # ==========================================================
 
 def match_job(job):
@@ -193,77 +248,49 @@ def match_job(job):
         job.get("description", "") or ""
     )
 
-    company = job.get("company", "Unknown")
-
-    location = job.get("location", "Germany")
-
-    url = job.get("url", "")
-
     if not title:
         return None
 
     title_lower = title.lower()
 
-    # 1. Exclude unrelated job titles.
-
+    # Exclude irrelevant operational roles.
     if any(
         keyword in title_lower
         for keyword in EXCLUDE_KEYWORDS
     ):
         return None
 
-    # 2. Only internships and working student roles.
-
+    # Student roles only.
     if not is_student_job(job):
         return None
 
-    # 3. Enforce the 24-hour posting limit.
-
+    # Recent jobs only.
     if not is_recent_job(job):
         return None
 
-    # 4. Match SCM and related job categories.
+    core_matches, adjacent_matches = classify_categories(
+        title, description
+    )
 
-    text = (title + " " + description).lower()
-
-    matched_categories = []
-
-    for category, keywords in JOB_CATEGORIES.items():
-
-        for keyword in keywords:
-
-            if keyword.lower() in text:
-                matched_categories.append(category)
-                break
-
-    if not matched_categories:
+    # Adjacent roles must have an explicit SCM connection.
+    if not core_matches:
         return None
 
-    # 5. Calculate relevance score.
+    # Prefer core SCM categories.
+    categories = core_matches + adjacent_matches
 
-    score = 0
-
-    for category in matched_categories:
-
-        for keyword in JOB_CATEGORIES[category]:
-
-            keyword_lower = keyword.lower()
-
-            if keyword_lower in title_lower:
-                score += 10
-
-            elif keyword_lower in description.lower():
-                score += 2
-
-    # 6. Return structured job information.
+    score = calculate_score(
+        title, description, core_matches
+    )
 
     return {
         "title": title,
-        "company": company,
-        "location": location,
-        "url": url,
-        "categories": matched_categories,
+        "company": job.get("company", "Unknown"),
+        "location": job.get("location", "Germany"),
+        "url": job.get("url", ""),
+        "categories": categories,
         "score": score,
+        "role_group": "core",
         "employment_type": (
             job.get("employment_type")
             or job.get("job_type")
@@ -299,7 +326,9 @@ if __name__ == "__main__":
         "location": "Munich, Germany",
         "employment_type": "Working Student",
         "posted_at": datetime.now(timezone.utc).isoformat(),
-        "description": "Support procurement and logistics operations.",
+        "description": (
+            "Support procurement, inventory and logistics operations."
+        ),
         "url": "https://example.com/job"
     }
 
@@ -307,9 +336,9 @@ if __name__ == "__main__":
 
     if result:
         print("TEST PASSED")
-        print("Matched title:", result["title"])
-        print("Matched categories:", result["categories"])
-        print("Relevance score:", result["score"])
+        print("Title:", result["title"])
+        print("Categories:", result["categories"])
+        print("Score:", result["score"])
     else:
         print("TEST FAILED")
 
